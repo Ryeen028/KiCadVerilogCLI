@@ -2,7 +2,7 @@
 
 ## Introduction
 
-KiCadVerilog is a standalone CLI for generating Verilog from an exported KiCad S-expression netlist. KiCad Python modules and wxPython are not required.
+KiCadVerilog is a standalone CLI for generating Verilog from an exported KiCad S-expression netlist. Run it directly from your terminal.
 
 This is useful if you are designing a retro circuit board, e.g. a CPU made out of discrete TTL chips, and want to simulate it. You would design your circuit in KiCad's schematic editor, convert it to Verilog, and use any one of the several free [Verilog simulators]([List of HDL simulators - Wikipedia](https://en.wikipedia.org/wiki/List_of_HDL_simulators)) available.
 
@@ -44,7 +44,7 @@ uv run ty check --error-on-warning
 ```
 
 Run `uv run ruff format` to apply formatting. Ruff and ty check `src/`
-and `tests/`; the legacy plugin sources are outside the CLI package.
+and `tests/`.
 
 GitHub Actions runs these four checks on pushes, pull requests, and merge queues.
 To enforce them before merging, configure a branch ruleset requiring pull requests
@@ -68,10 +68,6 @@ uv run python -m kicadverilog -i circuit.net
 to stdout. Warnings and errors go to stderr; failures return a nonzero exit code.
 The top-level module defaults to the output filename stem, or the input filename
 stem when writing to stdout. Override it with `-m` / `--module-name`.
-
-The CLI replaces the PCB Editor plugin workflow. The original plugin files remain
-in `plugins/` as legacy sources and are not included in the CLI package.
-The schematic fields and generated component behavior described below still apply.
 
 ## Understanding KiCadVerilog
 
@@ -165,7 +161,7 @@ KV recognizes three fields: VerilogInclude, VerilogCode, and VerilogModulePort. 
 
 As an example:
 
-![](https://github.com/galacticstudios/KiCadVerilog/blob/main/doc/properties.png?raw=true)
+![Example symbol fields in the KiCad Schematic Editor](doc/properties.png)
 
 Note that while this example has all three Verilog fields for one symbol, that's certainly not necessary. A symbol can have all, some, or none of the Verilog fields. Typically, however, if a symbol has a VerilogCode field, it should have a VerilogInclude field, since the code is usually instantiating a module that's in an include file.
 
@@ -242,7 +238,7 @@ In KiCad, each pin has a type, e.g. input, output, passive, unspecified, etc. KV
 
 **Error: Unable to open <netlist file> for reading.**: File error.
 
-**Error: Unable to parse <netlist file> as a KiCad 6+ netlist.**: Either the specified file is not a netlist, or there's a bug in the code. If you suspect the latter, please [open an issue](https://github.com/galacticstudios/KiCadVerilog/issues).
+**Error: Unable to parse <netlist file> as a KiCad 6+ netlist.**: Either the specified file is not a netlist, or there's a bug in the code. If you suspect the latter, please [open an issue](https://github.com/Ryeen028/KiCadVerilogCLI/issues).
 
 **Warning: No relevant nets connected to <ref>.**: The specified component in your schematic is not wired up to anything.
 
@@ -256,4 +252,4 @@ In KiCad, each pin has a type, e.g. input, output, passive, unspecified, etc. KV
 
 KiCadVerilog is released under the MIT license.
 
-I welcome bug reports, bug fixes, new feature requests, new feature implementations, questions, comments, and anecdotes about how you've used KiCadVerilog, at [GitHub - galacticstudios/KiCadVerilog: Generate Verilog code from a KiCad netlist](https://github.com/galacticstudios/KiCadVerilog).
+Report bugs and request features in [KiCadVerilogCLI](https://github.com/Ryeen028/KiCadVerilogCLI/issues).
