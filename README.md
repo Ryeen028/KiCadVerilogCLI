@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This is a KiCad plugin for generating Verilog code from a KiCad 6.0 (or later) schematic.
+KiCadVerilog is a standalone CLI for generating Verilog from an exported KiCad S-expression netlist. Run it directly from your terminal.
 
 This is useful if you are designing a retro circuit board, e.g. a CPU made out of discrete TTL chips, and want to simulate it. You would design your circuit in KiCad's schematic editor, convert it to Verilog, and use any one of the several free [Verilog simulators]([List of HDL simulators - Wikipedia](https://en.wikipedia.org/wiki/List_of_HDL_simulators)) available.
 
@@ -22,25 +22,52 @@ KV does more, like detecting pull-up and pull-down resistors, and bypass capacit
 
 ## Installing KiCadVerilog
 
-> If you are running under Windows: go to the Windows Start menu and select `KiCad 6.0 Command Prompt` (in the KiCad 6.0 folder). In the command prompt window that appears, give the command `pip install pyparsing`. If KiCad was running during this, exit and re-run it.
+Requires Python 3.14 or later. From this repository:
 
-Next, install the plugin itself. Download the plugin's [zip file](https://github.com/galacticstudios/KiCadVerilog/blob/main/com.github.galacticstudios.KiCadVerilog.zip?raw=true). From the KiCad Project Manager, select `Tools->Plugin and Content Manager`. In the displayed window, click the `Install from File...` button at the bottom and select the zip file.
+```sh
+uv sync
+uv run kicadverilog --help
+```
 
-If Pcbnew was running while you did that, you'll need to select its `Tools->External Plugins->Refresh Plugins` menu. The KiCadVerilog icon should then appear on Pcbnew's toolbar.
+Alternatively, install with `pip install .` and run `kicadverilog` directly.
+
+## Development checks
+
+Install the locked development tools and run the same checks as CI:
+
+```sh
+uv sync --locked --group dev
+uv run python -m unittest discover -s tests -v
+uv run ruff check
+uv run ruff format --check
+uv run ty check --error-on-warning
+```
+
+Run `uv run ruff format` to apply formatting. Ruff and ty check `src/`
+and `tests/`.
+
+GitHub Actions runs these four checks on pushes, pull requests, and merge queues.
+To enforce them before merging, configure a branch ruleset requiring pull requests
+and the status checks `Tests`, `Ruff lint`, `Ruff format`, and `ty`, with
+branches required to be up to date (or use a merge queue). Restrict bypasses
+to keep the checks mandatory.
 
 ## Running KiCadVerilog
 
-The following section, Understanding KiCadVerilog, explains exactly what KV does, and what you need to do to create a complete Verilog program. But let's do the easy stuff first: running KiCadVerilog.
+Export a KiCad S-expression netlist (`.net`) from the Schematic Editor using
+`File -> Export -> Netlist`. XML netlists and schematic files are not inputs.
 
-First, generate a netlist for your schematic. To do this, run the Schematic Editor, select `File->Export->Netlist...`, click the `Export Netlist` button, and choose a file name.
+```sh
+uv run kicadverilog -i circuit.net -o circuit.v
+uv run kicadverilog -i circuit.net > circuit.v
+uv run kicadverilog -i circuit.net -m my_circuit -o simulation.v
+uv run python -m kicadverilog -i circuit.net
+```
 
-Next, run the PCB Editor (even if you haven't created a PCB for this project yet). Click the KiCadVerilog button on the toolbar (![](https://github.com/galacticstudios/KiCadVerilog/blob/main/doc/button.png?raw=true)) or select `Tools->External Plugins->KiCadVerilog`. You'll see the following dialog box:
-
-![](https://github.com/galacticstudios/KiCadVerilog/blob/main/doc/KVdialog.png?raw=true)
-
-Enter the path of the netlist file you just exported. Give the path and name of the file where you would like the Verilog file generated, and click Generate Verilog.
-
-Complex schematics might take a minute to process. Be patient. Errors, warnings, and messages will appear in the Results box when the Verilog generation is done.
+`-i` / `--input-file` is required. Without `-o` / `--output-file`, Verilog goes
+to stdout. Warnings and errors go to stderr; failures return a nonzero exit code.
+The top-level module defaults to the output filename stem, or the input filename
+stem when writing to stdout. Override it with `-m` / `--module-name`.
 
 ## Understanding KiCadVerilog
 
@@ -80,7 +107,7 @@ The first code KV generates is a list of `include` directives. You specify which
 
 ### Top-Level Module
 
-The generated top-level Verilog module is given a name based on the output file name specified in the dialog, above.
+The generated top-level Verilog module is given a name based on the output filename (or input filename when writing to stdout), unless overridden with `--module-name`.
 
 The top-level module's ports are determined by VerilogModulePort fields that you can specify in the symbol properties in the KiCad schematic (see [below](#markdown-header-KiCadVerilog-Fields)).
 
@@ -134,7 +161,7 @@ KV recognizes three fields: VerilogInclude, VerilogCode, and VerilogModulePort. 
 
 As an example:
 
-![](https://github.com/galacticstudios/KiCadVerilog/blob/main/doc/properties.png?raw=true)
+![Example symbol fields in the KiCad Schematic Editor](doc/properties.png)
 
 Note that while this example has all three Verilog fields for one symbol, that's certainly not necessary. A symbol can have all, some, or none of the Verilog fields. Typically, however, if a symbol has a VerilogCode field, it should have a VerilogInclude field, since the code is usually instantiating a module that's in an include file.
 
@@ -211,7 +238,7 @@ In KiCad, each pin has a type, e.g. input, output, passive, unspecified, etc. KV
 
 **Error: Unable to open <netlist file> for reading.**: File error.
 
-**Error: Unable to parse <netlist file> as a KiCad 6+ netlist.**: Either the specified file is not a netlist, or there's a bug in the code. If you suspect the latter, please [open an issue](https://github.com/galacticstudios/KiCadVerilog/issues).
+**Error: Unable to parse <netlist file> as a KiCad 6+ netlist.**: Either the specified file is not a netlist, or there's a bug in the code. If you suspect the latter, please [open an issue](https://github.com/Ryeen028/KiCadVerilogCLI/issues).
 
 **Warning: No relevant nets connected to <ref>.**: The specified component in your schematic is not wired up to anything.
 
@@ -225,4 +252,4 @@ In KiCad, each pin has a type, e.g. input, output, passive, unspecified, etc. KV
 
 KiCadVerilog is released under the MIT license.
 
-I welcome bug reports, bug fixes, new feature requests, new feature implementations, questions, comments, and anecdotes about how you've used KiCadVerilog, at [GitHub - galacticstudios/KiCadVerilog: Generate Verilog code from a KiCad netlist](https://github.com/galacticstudios/KiCadVerilog).
+Report bugs and request features in [KiCadVerilogCLI](https://github.com/Ryeen028/KiCadVerilogCLI/issues).
