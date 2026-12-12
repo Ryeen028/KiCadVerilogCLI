@@ -1,7 +1,7 @@
 [project]
 name = "kicadverilog"
 version = "0.1.0"
-description = "Add your description here"
+description = "Convert KiCad netlists to Verilog from the command line"
 readme = "README.md"
 authors = [
     { name = "Ryan", email = "github@rtrichter.com" }
@@ -18,3 +18,19 @@ kicadverilog = "kicadverilog:main"
 [build-system]
 requires = ["uv_build>=0.13.0,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
+]
+
+[tool.ruff]
+target-version = "py314"
+include = ["src/**/*.py", "tests/**/*.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ty.src]
+include = ["src", "tests"]
